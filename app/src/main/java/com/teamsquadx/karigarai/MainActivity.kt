@@ -10,13 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.teamsquadx.karigarai.ui.screens.ArtisanDashboardScreen
-import com.teamsquadx.karigarai.ui.screens.AddProductScreen
-import com.teamsquadx.karigarai.ui.screens.LoginScreen
-import com.teamsquadx.karigarai.ui.screens.ProfileSettingsScreen
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.Alignment
+import com.teamsquadx.karigarai.ui.screens.*
 import com.teamsquadx.karigarai.ui.theme.KarigarAITheme
 
 class MainActivity : ComponentActivity() {
@@ -48,7 +42,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("products") {
-                            com.teamsquadx.karigarai.ui.screens.ProductsScreen(
+                            ProductsScreen(
                                 navController = navController,
                                 onNavigateBack = {
                                     navController.popBackStack()
@@ -66,14 +60,50 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("orders") {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Orders Screen (Coming Soon)")
-                            }
+                            OrdersScreen(
+                                navController = navController,
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                },
+                                onOpenShippingCalc = {
+                                    navController.navigate("shipping_calc")
+                                }
+                            )
                         }
-                        composable("learn") {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("Learn Screen (Coming Soon)")
-                            }
+                        composable("messages") {
+                            MessagesScreen(
+                                navController = navController,
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+                        composable("reports") {
+                            ReportsScreen(
+                                navController = navController,
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+                        composable("marketplace") {
+                            MarketplaceScreen(
+                                navController = navController,
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                },
+                                onOpenMessages = {
+                                    navController.navigate("messages")
+                                }
+                            )
+                        }
+                        composable("shipping_calc") {
+                            ShippingCalculatorScreen(
+                                navController = navController,
+                                onNavigateBack = {
+                                    navController.popBackStack()
+                                }
+                            )
                         }
                         composable("profile") {
                             ProfileSettingsScreen(

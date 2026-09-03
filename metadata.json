@@ -1,0 +1,6 @@
+{
+  "name": "Karigar AI",
+  "description": "AI-Powered Market Linkage & Smart Cataloging Platform for Artisans",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
