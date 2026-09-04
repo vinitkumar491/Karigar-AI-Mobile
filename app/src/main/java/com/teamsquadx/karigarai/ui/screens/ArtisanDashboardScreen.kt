@@ -1,5 +1,6 @@
 package com.teamsquadx.karigarai.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -16,8 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +45,7 @@ fun ArtisanDashboardScreen(
     val products by viewModel.products
     val isLoading by viewModel.isLoading
     val error by viewModel.error
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.fetchProducts()
@@ -48,7 +53,7 @@ fun ArtisanDashboardScreen(
 
     Scaffold(
         bottomBar = { BottomNavigationBar(navController = navController) },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = BackgroundBeige
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -56,107 +61,225 @@ fun ArtisanDashboardScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
-            TopSection()
+            DashboardTopSection(
+                onProfileClick = { navController.navigate("profile") },
+                onNotificationClick = {
+                    android.widget.Toast.makeText(context, "You have 2 new buyer inquiries & 1 dispatched order update.", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            )
             GreetingSection(SessionManager.currentUser?.name ?: "Artisan")
-            BannerSection()
-            QuickActionsSection(onAddProductClick)
-            MyProductsSection(products, isLoading, error, onProductsClick = { navController.navigate("products") })
-            Spacer(modifier = Modifier.height(24.dp))
+            DashboardHeroBanner(onAddProductClick)
+            QuickActionsSection(
+                onAddProductClick = onAddProductClick,
+                onShippingCalcClick = { navController.navigate("shipping_calc") },
+                onReportsClick = { navController.navigate("reports") },
+                onMarketplaceClick = { navController.navigate("marketplace") }
+            )
+            ArtisanBusinessHubSection(
+                onOrdersClick = { navController.navigate("orders") },
+                onMessagesClick = { navController.navigate("messages") },
+                onReportsClick = { navController.navigate("reports") },
+                onShippingClick = { navController.navigate("shipping_calc") }
+            )
+            MyProductsSection(
+                products = products,
+                isLoading = isLoading,
+                error = error,
+                onProductsClick = { navController.navigate("products") }
+            )
+            Spacer(modifier = Modifier.height(28.dp))
         }
     }
 }
 
 @Composable
-fun TopSection() {
+fun DashboardTopSection(
+    onProfileClick: () -> Unit,
+    onNotificationClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = { /* TODO */ }) {
-            Icon(Icons.Default.Menu, contentDescription = "Menu")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = CircleShape,
+                color = PrimaryGreenLight,
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f)),
+                modifier = Modifier
+                    .size(42.dp)
+                    .clickable(onClick = onProfileClick)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "KA",
+                        fontWeight = FontWeight.Bold,
+                        color = PrimaryGreen,
+                        fontSize = 15.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = "KarigarAI Studio",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = TextDark
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(PrimaryGreen))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Pehchan Verified", fontSize = 11.sp, color = PrimaryGreenDark, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
-        IconButton(onClick = { /* TODO */ }) {
-            Icon(Icons.Outlined.Notifications, contentDescription = "Notifications")
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, CardBorder),
+                modifier = Modifier.size(40.dp)
+            ) {
+                IconButton(onClick = onNotificationClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Notifications",
+                        tint = TextDark,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, CardBorder),
+                modifier = Modifier.size(40.dp)
+            ) {
+                IconButton(onClick = onProfileClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Settings,
+                        contentDescription = "Settings",
+                        tint = TextDark,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 fun GreetingSection(userName: String) {
-    Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
         Text(
             text = "Namaste, $userName 👋",
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground
+            fontWeight = FontWeight.Bold,
+            color = TextDark
         )
         Text(
-            text = "Let's grow your business digitally",
+            text = "Empowering your traditional craft with AI & global markets",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp)
+            color = TextGray,
+            modifier = Modifier.padding(top = 2.dp)
         )
     }
 }
 
 @Composable
-fun BannerSection() {
-    Box(
+fun DashboardHeroBanner(onAddProductClick: () -> Unit) {
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 24.dp)
-            .height(140.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(BannerBackground)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .clickable { onAddProductClick() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = PrimaryGreenDark),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(20.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = AccentGold
+                ) {
+                    Text(
+                        text = "NEW AI CATALOG TOOL",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "AI-Powered",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    text = "Digitize Your Craft in 60s",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Business Manager",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    text = "Studio lighting, Hindi voice specs & fair-wage pricing.",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.85f)
                 )
-                Text(
-                    text = "for Artisans",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Start AI Cataloging →",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentGold
+                    )
+                }
             }
-            // Mock image placeholder for the artisan image on the right
+
             Box(
                 modifier = Modifier
-                    .weight(0.8f)
-                    .fillMaxHeight()
-                    .background(Color(0xFFE2D4C0))
+                    .size(68.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
             ) {
-                // Image would go here
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    tint = AccentGold,
+                    modifier = Modifier.size(34.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-fun QuickActionsSection(onAddProductClick: () -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+fun QuickActionsSection(
+    onAddProductClick: () -> Unit,
+    onShippingCalcClick: () -> Unit,
+    onReportsClick: () -> Unit,
+    onMarketplaceClick: () -> Unit
+) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
         Text(
-            text = "Quick Actions",
+            text = "Artisan Quick Tools",
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 16.dp)
+            fontWeight = FontWeight.Bold,
+            color = TextDark,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -169,19 +292,22 @@ fun QuickActionsSection(onAddProductClick: () -> Unit) {
                 onClick = onAddProductClick
             )
             QuickActionButton(
-                icon = Icons.Default.CameraAlt,
+                icon = Icons.Outlined.LocalShipping,
                 iconTint = IconBlue,
-                label = "AI Photo\nStudio"
+                label = "Shipping\nRates",
+                onClick = onShippingCalcClick
             )
             QuickActionButton(
-                icon = Icons.Default.Mic,
+                icon = Icons.Outlined.Storefront,
                 iconTint = IconPurple,
-                label = "Voice\nDescription"
+                label = "Craft\nMarket",
+                onClick = onMarketplaceClick
             )
             QuickActionButton(
-                icon = Icons.Default.CurrencyRupee,
+                icon = Icons.Outlined.Analytics,
                 iconTint = IconOrange,
-                label = "Pricing\nAssistant"
+                label = "Sales\nAnalytics",
+                onClick = onReportsClick
             )
         }
     }
@@ -191,40 +317,164 @@ fun QuickActionsSection(onAddProductClick: () -> Unit) {
 fun QuickActionButton(icon: ImageVector, iconTint: Color, label: String, onClick: () -> Unit = {}) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(72.dp)
+        modifier = Modifier.width(74.dp)
     ) {
-        Box(
+        Surface(
             modifier = Modifier
-                .size(64.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(16.dp)
+                .size(60.dp)
                 .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
+            shape = RoundedCornerShape(16.dp),
+            color = SurfaceWhite,
+            border = BorderStroke(1.dp, CardBorder),
+            shadowElevation = 1.dp
         ) {
             Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(iconTint.copy(alpha = 0.1f)),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(iconTint.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = TextDark,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             lineHeight = 14.sp
         )
+    }
+}
+
+@Composable
+fun ArtisanBusinessHubSection(
+    onOrdersClick: () -> Unit,
+    onMessagesClick: () -> Unit,
+    onReportsClick: () -> Unit,
+    onShippingClick: () -> Unit
+) {
+    Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Business Hub & Pipelines",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = TextDark
+            )
+            Text(
+                text = "Live Sync",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = PrimaryGreen
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Orders Tile
+            Card(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onOrdersClick() },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFFF3E0)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.ShoppingBag, contentDescription = null, tint = Color(0xFFE65100), modifier = Modifier.size(18.dp))
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFE65100),
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("5", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Active Orders", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextDark)
+                    Text("₹41,050 pipeline", fontSize = 11.sp, color = TextGray)
+                }
+            }
+
+            // Buyer Chat Tile
+            Card(
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onMessagesClick() },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(PrimaryGreenLight),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(18.dp))
+                        }
+
+                        Surface(
+                            shape = CircleShape,
+                            color = PrimaryGreen,
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text("3", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Buyer Inquiries", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextDark)
+                    Text("B2B & Retail Chats", fontSize = 11.sp, color = TextGray)
+                }
+            }
+        }
     }
 }
 
@@ -233,50 +483,59 @@ fun MyProductsSection(products: List<Product>, isLoading: Boolean, error: String
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 32.dp)
+            .padding(top = 10.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 20.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "My Products",
+                text = "My Catalog (${products.size})",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
+                fontWeight = FontWeight.Bold,
+                color = TextDark
             )
             Text(
-                text = "View All",
+                text = "Manage Catalog →",
                 style = MaterialTheme.typography.bodyMedium,
                 color = PrimaryGreen,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.clickable(onClick = onProductsClick)
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (isLoading) {
             Box(modifier = Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = PrimaryGreen)
             }
         } else if (error != null) {
-            Box(modifier = Modifier.fillMaxWidth().height(140.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxWidth().height(140.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
                 Text(text = error, color = MaterialTheme.colorScheme.error)
             }
         } else if (products.isEmpty()) {
-            Box(modifier = Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
-                Text(text = "No products found. Start by adding one!", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .padding(horizontal = 20.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(SurfaceWhite),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = "No products found. Start by adding one!", color = TextGray)
             }
         } else {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 products.forEach { product ->
                     ProductCard(product)
@@ -288,38 +547,54 @@ fun MyProductsSection(products: List<Product>, isLoading: Boolean, error: String
 
 @Composable
 fun ProductCard(product: Product) {
-    Column(
-        modifier = Modifier.width(140.dp)
+    Card(
+        modifier = Modifier.width(140.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = BorderStroke(1.dp, CardBorder)
     ) {
-        val imageUrl = (product.enhancedImage ?: product.originalImage).toAbsoluteUrl()
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            if (imageUrl != null) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = product.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        Column {
+            val imageUrl = (product.enhancedImage ?: product.originalImage).toAbsoluteUrl()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp)
+                    .background(CardBeige),
+                contentAlignment = Alignment.Center
+            ) {
+                if (imageUrl != null) {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = product.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Image,
+                        contentDescription = null,
+                        tint = TextGray,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.padding(10.dp)) {
+                Text(
+                    text = product.name,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "₹${product.price ?: product.suggestedPrice ?: "N/A"}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PrimaryGreenDark
                 )
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = product.name,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1
-        )
-        Text(
-            text = "₹${product.price ?: product.suggestedPrice ?: "N/A"}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }

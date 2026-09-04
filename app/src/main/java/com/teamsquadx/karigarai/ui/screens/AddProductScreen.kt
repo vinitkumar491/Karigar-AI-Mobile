@@ -6,8 +6,11 @@ import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -17,24 +20,28 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.teamsquadx.karigarai.ui.theme.*
 import com.teamsquadx.karigarai.ui.viewmodels.AddProductViewModel
-import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayOutputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,30 +58,107 @@ fun AddProductScreen(
 
     LaunchedEffect(toastMessage) {
         toastMessage?.let { msg ->
-            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             viewModel.clearToast()
         }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("AI Catalog Studio", fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            Surface(
+                color = BackgroundBeige,
+                shadowElevation = 0.dp
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = SurfaceWhite,
+                                border = BorderStroke(1.dp, CardBorder),
+                                modifier = Modifier.size(42.dp)
+                            ) {
+                                IconButton(onClick = {
+                                    if (currentStep > 1) {
+                                        viewModel.setStep(currentStep - 1)
+                                    } else {
+                                        onNavigateBack()
+                                    }
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back",
+                                        tint = TextDark
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = "AI Catalog Studio",
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextDark
+                                )
+                                Text(
+                                    text = when (currentStep) {
+                                        1 -> "Step 1/5 • Product Photo & Lighting"
+                                        2 -> "Step 2/5 • Voice Storytelling & Specs"
+                                        3 -> "Step 3/5 • AI Bilingual Catalog"
+                                        4 -> "Step 4/5 • Smart Pricing & Margins"
+                                        5 -> "Step 5/5 • Inventory & Live Launch"
+                                        else -> "Add Product"
+                                    },
+                                    fontSize = 12.sp,
+                                    color = TextGray
+                                )
+                            }
+                        }
+
+                        // AI Helper Pill
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = AccentGoldLight,
+                            border = BorderStroke(1.dp, AccentGold.copy(alpha = 0.3f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = AccentGold,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "KarigarAI",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AccentGold
+                                )
+                            }
+                        }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
+                }
+            }
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = BackgroundBeige,
         bottomBar = {
-            BottomActions(
+            ModernBottomActionBar(
                 currentStep = currentStep,
                 isLoading = isLoading,
+                onPrevious = {
+                    if (currentStep > 1) viewModel.setStep(currentStep - 1)
+                },
                 onNext = {
                     when (currentStep) {
                         1 -> viewModel.setStep(2)
@@ -92,459 +176,1157 @@ fun AddProductScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            StepProgressBar(currentStep)
-            
+            // Interactive Stepper Header
+            ModernStepperBar(
+                currentStep = currentStep,
+                onStepClick = { targetStep ->
+                    if (targetStep < currentStep) {
+                        viewModel.setStep(targetStep)
+                    }
+                }
+            )
+
+            // Step Content Box
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
             ) {
                 if (error != null) {
-                    Text(
-                        text = error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(16.dp).align(Alignment.TopCenter)
-                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.9f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .align(Alignment.TopCenter)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = error!!,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                fontSize = 13.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
 
-                when (currentStep) {
-                    1 -> AIPhotoStudioStep(viewModel)
-                    2 -> VoiceDescriptionStep(viewModel)
-                    3 -> BilingualCatalogStep(viewModel)
-                    4 -> AISmartPricingStep(viewModel)
-                    5 -> ReviewPublishStep(viewModel)
+                AnimatedContent(
+                    targetState = currentStep,
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            slideInHorizontally { width -> width } + fadeIn() togetherWith
+                                slideOutHorizontally { width -> -width } + fadeOut()
+                        } else {
+                            slideInHorizontally { width -> -width } + fadeIn() togetherWith
+                                slideOutHorizontally { width -> width } + fadeOut()
+                        }
+                    },
+                    label = "StepTransition"
+                ) { step ->
+                    when (step) {
+                        1 -> AIPhotoStudioStep(viewModel)
+                        2 -> VoiceDescriptionStep(viewModel)
+                        3 -> BilingualCatalogStep(viewModel)
+                        4 -> AISmartPricingStep(viewModel)
+                        5 -> ReviewPublishStep(viewModel)
+                    }
                 }
             }
         }
     }
 }
 
+// ----------------------------------------------------
+// Modern Stepper Indicator
+// ----------------------------------------------------
 @Composable
-fun StepProgressBar(currentStep: Int) {
+fun ModernStepperBar(
+    currentStep: Int,
+    onStepClick: (Int) -> Unit
+) {
+    val steps = listOf(
+        Triple(1, "Photo", Icons.Outlined.PhotoCamera),
+        Triple(2, "Voice", Icons.Outlined.Mic),
+        Triple(3, "Catalog", Icons.Outlined.AutoStories),
+        Triple(4, "Pricing", Icons.Outlined.CurrencyRupee),
+        Triple(5, "Publish", Icons.Outlined.RocketLaunch)
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp, horizontal = 24.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val steps = listOf("Photo", "Voice", "Catalog", "Pricing", "Publish")
-        steps.forEachIndexed { index, title ->
-            val stepNum = index + 1
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (currentStep >= stepNum) PrimaryGreen else MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                    contentAlignment = Alignment.Center
+        steps.forEachIndexed { index, (stepNum, title, icon) ->
+            val isCompleted = currentStep > stepNum
+            val isCurrent = currentStep == stepNum
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(enabled = isCompleted) { onStepClick(stepNum) }
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = when {
+                        isCurrent -> PrimaryGreen
+                        isCompleted -> PrimaryGreenDark
+                        else -> CardBeige
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (isCurrent || isCompleted) PrimaryGreen else CardBorder
+                    ),
+                    modifier = Modifier.size(32.dp),
+                    shadowElevation = if (isCurrent) 2.dp else 0.dp
                 ) {
-                    if (currentStep > stepNum) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                    } else {
-                        Text(text = stepNum.toString(), color = if (currentStep == stepNum) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (isCurrent) Color.White else TextMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Text(
                     text = title,
-                    fontSize = 10.sp,
-                    color = if (currentStep >= stepNum) PrimaryGreen else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+                    fontSize = 11.sp,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isCurrent) PrimaryGreenDark else if (isCompleted) TextDark else TextGray
                 )
             }
+
             if (index < steps.size - 1) {
                 Box(
                     modifier = Modifier
-                        .weight(0.5f)
+                        .weight(0.4f)
                         .height(2.dp)
-                        .background(if (currentStep > stepNum) PrimaryGreen else MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(bottom = 14.dp)
+                        .background(
+                            if (currentStep > stepNum) PrimaryGreen else CardBorder,
+                            shape = CircleShape
+                        )
                 )
             }
         }
     }
 }
 
+// ----------------------------------------------------
+// Modern Bottom Action Bar
+// ----------------------------------------------------
 @Composable
-fun BottomActions(currentStep: Int, isLoading: Boolean, onNext: () -> Unit) {
+fun ModernBottomActionBar(
+    currentStep: Int,
+    isLoading: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit
+) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 8.dp
+        color = SurfaceWhite,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, CardBorder)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = PrimaryGreen)
-                Spacer(modifier = Modifier.width(16.dp))
-                Text("AI is processing...", color = PrimaryGreen, style = MaterialTheme.typography.bodyMedium)
-            } else {
-                Spacer(modifier = Modifier.weight(1f))
-                Button(
-                    onClick = onNext,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+            if (currentStep > 1 && !isLoading) {
+                OutlinedButton(
+                    onClick = onPrevious,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, CardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextDark),
+                    modifier = Modifier.height(50.dp)
                 ) {
-                    val label = if (currentStep == 5) "Publish Live to B2B Marketplace" else "Next Step >"
-                    Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Previous",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Back", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Button(
+                onClick = onNext,
+                enabled = !isLoading,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PrimaryGreen,
+                    disabledContainerColor = PrimaryGreen.copy(alpha = 0.5f)
+                ),
+                shape = RoundedCornerShape(14.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "AI Processing...",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+                } else {
+                    val label = when (currentStep) {
+                        1 -> "Continue to Voice Specs"
+                        2 -> "Extract & Generate Catalog"
+                        3 -> "Continue to Smart Pricing"
+                        4 -> "Review & Inventory Setup"
+                        5 -> "Publish to Live Marketplace"
+                        else -> "Next Step"
+                    }
+                    val icon = if (currentStep == 5) Icons.Outlined.RocketLaunch else Icons.Default.ArrowForward
+
+                    Text(
+                        text = label,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = Color.White
+                    )
                 }
             }
         }
     }
 }
 
+// ----------------------------------------------------
+// STEP 1: AI Photo Studio Step
+// ----------------------------------------------------
 @Composable
 fun AIPhotoStudioStep(viewModel: AddProductViewModel) {
     val context = LocalContext.current
     val imageBase64 by viewModel.imageBase64
     val backgroundStyle by viewModel.backgroundStyle
+    val isLoading by viewModel.isLoading
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         uri?.let {
-            val inputStream = context.contentResolver.openInputStream(it)
-            val bitmap = BitmapFactory.decodeStream(inputStream)
-            val baos = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos)
-            val bytes = baos.toByteArray()
-            val base64 = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.DEFAULT)
-            viewModel.setImageData(base64)
+            try {
+                val inputStream = context.contentResolver.openInputStream(it)
+                val bitmap = BitmapFactory.decodeStream(inputStream)
+                val baos = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 70, baos)
+                val bytes = baos.toByteArray()
+                val base64 = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.DEFAULT)
+                viewModel.setImageData(base64)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-        Text("Step 1: Capture or Select Product Photo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("AI enhances lighting, removes background clutter, and creates studio-grade imagery.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Button(
-                onClick = { launcher.launch("image/*") },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                shape = RoundedCornerShape(8.dp)
+        // Section Header Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
-                Text("Upload Photo")
-            }
-            OutlinedButton(
-                onClick = { /* Mock a preset image for MVP */ 
-                    viewModel.setImageData("data:image/jpeg;base64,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") 
-                },
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryGreen),
-                border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryGreen),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text("Use Sample")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        if (imageBase64.isNotEmpty()) {
-            val imageBitmap = remember(imageBase64) {
-                try {
-                    val cleanBase64 = imageBase64.substringAfter("base64,")
-                    val imageBytes = Base64.decode(cleanBase64, Base64.DEFAULT)
-                    val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-                    bitmap?.asImageBitmap()
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            
-            Box(modifier = Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
-                if (imageBitmap != null) {
-                    androidx.compose.foundation.Image(
-                        bitmap = imageBitmap,
-                        contentDescription = "Selected Product",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
-                    Text("Error loading image", color = Color.Red, modifier = Modifier.align(Alignment.Center))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text("Select AI Studio Backdrop:", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            val backgrounds = listOf(
-                "studio_white" to "Pure Studio White",
-                "warm_ambient" to "Warm Ambient Glow",
-                "minimal_lifestyle" to "Minimal Lifestyle"
-            )
-
-            backgrounds.forEach { (id, name) ->
-                Row(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { viewModel.setBackgroundStyle(id) }
-                        .background(if (backgroundStyle == id) PrimaryGreen.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surface)
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryGreenLight),
+                    contentAlignment = Alignment.Center
                 ) {
-                    RadioButton(
-                        selected = backgroundStyle == id,
-                        onClick = { viewModel.setBackgroundStyle(id) },
-                        colors = RadioButtonDefaults.colors(selectedColor = PrimaryGreen)
+                    Icon(
+                        imageVector = Icons.Outlined.PhotoCamera,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(24.dp)
                     )
-                    Text(text = name, modifier = Modifier.padding(start = 8.dp))
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Step 1: Product Photo & AI Studio",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = TextDark
+                    )
+                    Text(
+                        text = "Studio lighting, backdrop generation, and auto-cleanup for your handcrafted goods.",
+                        fontSize = 12.sp,
+                        color = TextGray
+                    )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = { viewModel.enhanceImage() },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.DarkGray)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Image Preview & Upload Dropzone
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp)),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
-                Text("Enhance with AI Vision")
+                if (imageBase64.isNotEmpty()) {
+                    val imageBitmap = remember(imageBase64) {
+                        try {
+                            val cleanBase64 = imageBase64.substringAfter("base64,")
+                            val imageBytes = Base64.decode(cleanBase64, Base64.DEFAULT)
+                            val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
+                            bitmap?.asImageBitmap()
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(CardBeige)
+                    ) {
+                        if (imageBitmap != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = imageBitmap,
+                                contentDescription = "Product Photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Fit
+                            )
+                        }
+
+                        // Top Badges
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = PrimaryGreen.copy(alpha = 0.9f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(12.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Photo Ready",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = CircleShape,
+                                color = SurfaceWhite,
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                IconButton(onClick = { viewModel.setImageData("") }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Remove photo",
+                                        tint = TextDark,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Empty Upload Placeholder
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(CardBeige)
+                            .clickable { launcher.launch("image/*") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(PrimaryGreenLight),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AddAPhoto,
+                                    contentDescription = "Upload",
+                                    tint = PrimaryGreen,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Take or Upload Artisan Photo",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TextDark
+                            )
+                            Text(
+                                text = "Supports JPG, PNG with high detail",
+                                fontSize = 12.sp,
+                                color = TextGray
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Action Buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = { launcher.launch("image/*") },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.UploadFile,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (imageBase64.isEmpty()) "Select Photo" else "Change Photo", fontSize = 13.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.setImageData(SAMPLE_CRAFT_IMAGE_BASE64)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, CardBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextDark),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Palette,
+                            contentDescription = null,
+                            tint = AccentGold,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Use Preset", fontSize = 13.sp)
+                    }
+                }
             }
         }
+
+        // AI Studio Backdrop Selection
+        if (imageBase64.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = AccentGold,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "AI Studio Backdrop",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = TextDark
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = PrimaryGreenLight
+                        ) {
+                            Text(
+                                text = "Gemini Vision",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryGreen,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val backdrops = listOf(
+                        Triple("studio_white", "Pure Studio White", "Clean e-commerce white background"),
+                        Triple("warm_ambient", "Warm Ambient Glow", "Soft natural sunlight & earthen tones"),
+                        Triple("minimal_lifestyle", "Minimal Heritage", "Authentic Indian artisan studio setting")
+                    )
+
+                    backdrops.forEach { (id, title, desc) ->
+                        val isSelected = backgroundStyle == id
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isSelected) PrimaryGreenLight else CardBeige,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSelected) PrimaryGreen else CardBorder
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable { viewModel.setBackgroundStyle(id) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = { viewModel.setBackgroundStyle(id) },
+                                    colors = RadioButtonDefaults.colors(selectedColor = PrimaryGreen)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column {
+                                    Text(
+                                        text = title,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 14.sp,
+                                        color = TextDark
+                                    )
+                                    Text(
+                                        text = desc,
+                                        fontSize = 11.sp,
+                                        color = TextGray
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Button(
+                        onClick = { viewModel.enhanceImage() },
+                        enabled = !isLoading,
+                        colors = ButtonDefaults.buttonColors(containerColor = TextDark),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = AccentGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Enhance Lighting & Background via AI",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
     }
 }
 
+// ----------------------------------------------------
+// STEP 2: Voice Storytelling & Specs Extraction
+// ----------------------------------------------------
 @Composable
 fun VoiceDescriptionStep(viewModel: AddProductViewModel) {
     val transcript by viewModel.voiceTranscript
     val extracted = viewModel.extractedEntities.value
     var isRecording by remember { mutableStateOf(false) }
+    var selectedLang by remember { mutableStateOf("Hindi (हिन्दी)") }
+    var showLangMenu by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFFDFBF7)) // Light beige background from screenshot
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Describe your product in your language", fontSize = 16.sp, color = Color.DarkGray, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 24.dp))
-
-        // Recording Card
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+        // Step Banner
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, CardBorder)
         ) {
-            Card(
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(AccentGoldLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Mic,
+                        contentDescription = null,
+                        tint = AccentGold,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Step 2: Voice Storytelling (आवाज़ से विवरण)",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = TextDark
+                    )
+                    Text(
+                        text = "Speak naturally in Hindi or your regional language. AI extracts materials, dimensions, and craft details.",
+                        fontSize = 12.sp,
+                        color = TextGray
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Big Audio Waveform Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 32.dp, bottom = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // Mock Waveform
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(60.dp)
-                            .padding(horizontal = 32.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                // Language Dropdown Selector
+                Box {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = CardBeige,
+                        border = BorderStroke(1.dp, CardBorder),
+                        modifier = Modifier.clickable { showLangMenu = true }
                     ) {
-                        val heights = listOf(10, 15, 25, 12, 30, 45, 20, 60, 35, 15, 40, 25, 55, 30, 20, 10, 15)
-                        heights.forEach { h ->
-                            Box(
-                                modifier = Modifier
-                                    .width(4.dp)
-                                    .height(h.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (isRecording) PrimaryGreen else Color.LightGray)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Translate,
+                                contentDescription = null,
+                                tint = PrimaryGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = selectedLang,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextDark
+                            )
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = TextGray,
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(if (isRecording) "00:18" else "00:00", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                    Text(if (isRecording) "Recording..." else "Tap to Record", fontSize = 14.sp, color = PrimaryGreen, fontWeight = FontWeight.Medium)
-                }
-            }
-
-            // Language Dropdown Tag (overlapping top of card)
-            Surface(
-                modifier = Modifier.align(Alignment.TopCenter),
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFF0EBE1),
-                shadowElevation = 1.dp
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Text("Hindi", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.Black)
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(16.dp).padding(start = 4.dp))
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Big Mic Button
-        Surface(
-            shape = CircleShape,
-            color = PrimaryGreen,
-            shadowElevation = 8.dp,
-            modifier = Modifier
-                .size(72.dp)
-                .clickable { isRecording = !isRecording }
-        ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Icon(Icons.Default.Mic, contentDescription = "Mic", tint = Color.White, modifier = Modifier.size(36.dp))
-            }
-        }
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // AI Generated Description Box
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9F6F0)),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Spoken Voice Transcript", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black, modifier = Modifier.padding(bottom = 12.dp))
-                
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column {
-                        Row(modifier = Modifier.padding(start = 8.dp, top = 8.dp)) {
-                            Surface(color = Color.White, shape = RoundedCornerShape(12.dp), shadowElevation = 1.dp) {
-                                Text("English", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                            }
-                            Text("Hindi", fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                        }
-                        
-                        OutlinedTextField(
-                            value = transcript,
-                            onValueChange = { viewModel.setVoiceTranscript(it) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp)
-                                .padding(12.dp),
-                            maxLines = 4,
-                            placeholder = { Text("Transcript will appear here after recording...") },
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedContainerColor = Color.Transparent
+                    DropdownMenu(
+                        expanded = showLangMenu,
+                        onDismissRequest = { showLangMenu = false },
+                        modifier = Modifier.background(SurfaceWhite)
+                    ) {
+                        listOf("Hindi (हिन्दी)", "English", "Odia (ଓଡ଼ିଆ)", "Bengali (বাংলা)", "Marathi (मराठी)").forEach { lang ->
+                            DropdownMenuItem(
+                                text = { Text(lang, fontWeight = if (selectedLang == lang) FontWeight.Bold else FontWeight.Normal) },
+                                onClick = {
+                                    selectedLang = lang
+                                    showLangMenu = false
+                                }
                             )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Simulated Audio Waveform Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    val heights = listOf(14, 22, 38, 18, 44, 30, 16, 50, 32, 20, 42, 28, 14, 36, 22, 12, 20)
+                    heights.forEach { h ->
+                        Box(
+                            modifier = Modifier
+                                .width(4.dp)
+                                .height((if (isRecording) h else 6).dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(if (isRecording) PrimaryGreen else CardBorder)
                         )
                     }
                 }
-                
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = { /* Handle edit */ },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
-                    shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE0E0E0))
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = if (isRecording) "00:18 • Recording live" else "Tap microphone to record",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isRecording) PrimaryGreen else TextGray
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Big Mic Button with Pulsing Shadow
+                Surface(
+                    shape = CircleShape,
+                    color = if (isRecording) Color(0xFFD32F2F) else PrimaryGreen,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clickable {
+                            isRecording = !isRecording
+                            if (!isRecording && transcript.isEmpty()) {
+                                viewModel.setVoiceTranscript("यह 10 इंच की पारंपरिक बस्तर ढोकरा पीतल की मूर्ति है, जिसे बनाने में 3 दिन लगे और 200 रुपये का पीतल लगा।")
+                            }
+                        }
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp).padding(end = 4.dp))
-                    Text("Edit Transcript")
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
+                            contentDescription = "Mic",
+                            tint = Color.White,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
             }
-        }
-        
-        // Sample Chips (Keep these for testing)
-        Spacer(modifier = Modifier.height(16.dp))
-        Text("Or choose a sample voice note:", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssistChip(
-                onClick = { viewModel.setVoiceTranscript("This is a 12 inch bamboo basket made by Kondagaon artisans. It takes 2 days to make.") },
-                label = { Text("Bamboo Basket") }
-            )
-            AssistChip(
-                onClick = { viewModel.setVoiceTranscript("यह नीली पॉटरी प्लेट है, 10 इंच की, मुल्तानी मिट्टी से बनी है। 150 रुपये कच्चा माल लगता है।") },
-                label = { Text("Blue Pottery") }
-            )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(
-            onClick = { viewModel.extractEntities() },
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(12.dp)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Spoken Voice Transcript Field
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder)
         ) {
-            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
-            Text("Extract Details via AI", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Voice Transcript",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
+
+                    if (transcript.isNotEmpty()) {
+                        TextButton(
+                            onClick = { viewModel.setVoiceTranscript("") },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text("Clear", color = TextGray, fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = transcript,
+                    onValueChange = { viewModel.setVoiceTranscript(it) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp),
+                    placeholder = { Text("Speak into the mic or type your product details here...", fontSize = 13.sp, color = TextGray) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = CardBorder,
+                        focusedBorderColor = PrimaryGreen,
+                        unfocusedContainerColor = BackgroundBeige,
+                        focusedContainerColor = BackgroundBeige
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Quick Artisan Presets
+                Text(
+                    text = "Quick craft presets:",
+                    fontSize = 11.sp,
+                    color = TextGray
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AssistChip(
+                        onClick = {
+                            viewModel.setVoiceTranscript("10 inch Bastar Dhokra brass artifact with traditional tribal bell metal casting. Handcrafted in 3 days.")
+                        },
+                        label = { Text("Dhokra Brass Figurine", fontSize = 11.sp) }
+                    )
+                    AssistChip(
+                        onClick = {
+                            viewModel.setVoiceTranscript("यह 12 इंच की मुल्तानी मिट्टी से बनी ब्लू पॉटरी प्लेट है। इसमें प्राकृतिक रंगों से हस्तकला की गई है।")
+                        },
+                        label = { Text("Blue Pottery Plate", fontSize = 11.sp) }
+                    )
+                    AssistChip(
+                        onClick = {
+                            viewModel.setVoiceTranscript("Solid Sheesham wood hand-carved royal elephant statue, 18x14 cm, eco-friendly lacquer finish.")
+                        },
+                        label = { Text("Sheesham Elephant", fontSize = 11.sp) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = { viewModel.extractEntities() },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Extract Details via AI", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
-        
+
+        // Extracted Specifications Card
         if (extracted != null) {
             Spacer(modifier = Modifier.height(16.dp))
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = PrimaryGreen.copy(alpha = 0.05f)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f))
+                colors = CardDefaults.cardColors(containerColor = PrimaryGreenLight),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(20.dp))
-                        Text(" AI-Extracted Craft Specifications:", fontWeight = FontWeight.Bold, color = PrimaryGreen, modifier = Modifier.padding(start = 8.dp))
-                        Spacer(modifier = Modifier.weight(1f))
-                        Surface(color = PrimaryGreen.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)) {
-                            Text(extracted.category ?: "Handicrafts", fontSize = 10.sp, color = PrimaryGreen, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = PrimaryGreen,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Extracted Craft Specifications",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = PrimaryGreenDark
+                            )
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = PrimaryGreen
+                        ) {
+                            Text(
+                                text = extracted.category ?: "Handicraft",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
                         }
                     }
-                    
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                            Text("Product Name", fontSize = 10.sp, color = Color.Gray)
-                            Text(extracted.productName ?: "Unknown", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Column(modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                            Text("Materials", fontSize = 10.sp, color = Color.Gray)
-                            Text(extracted.materials?.joinToString(", ") ?: "N/A", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SpecInfoCard(
+                            label = "Product Name",
+                            value = extracted.productName ?: "Handcrafted Item",
+                            modifier = Modifier.weight(1f)
+                        )
+                        SpecInfoCard(
+                            label = "Materials",
+                            value = extracted.materials?.joinToString(", ") ?: "Natural Materials",
+                            modifier = Modifier.weight(1f)
+                        )
                     }
+
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                            Text("Dimensions", fontSize = 10.sp, color = Color.Gray)
-                            Text(extracted.dimensions ?: "N/A", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Column(modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(8.dp)).padding(8.dp)) {
-                            Text("Production Time", fontSize = 10.sp, color = Color.Gray)
-                            Text(extracted.productionTime ?: "N/A", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SpecInfoCard(
+                            label = "Dimensions",
+                            value = extracted.dimensions ?: "Standard Size",
+                            modifier = Modifier.weight(1f)
+                        )
+                        SpecInfoCard(
+                            label = "Production Time",
+                            value = extracted.productionTime ?: "2-3 Days",
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
         }
-        Spacer(modifier = Modifier.height(24.dp))
+
+        Spacer(modifier = Modifier.height(30.dp))
     }
 }
 
+@Composable
+fun SpecInfoCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = SurfaceWhite,
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(10.dp)) {
+            Text(
+                text = label.uppercase(),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextGray,
+                letterSpacing = 0.5.sp
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = value,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextDark,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+// ----------------------------------------------------
+// STEP 3: AI Bilingual Catalog
+// ----------------------------------------------------
 @Composable
 fun BilingualCatalogStep(viewModel: AddProductViewModel) {
     val catalog = viewModel.catalogData.value
     var isHindi by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Step 3: AI Bilingual Catalog", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("AI generated high-converting Hindi & English titles, bullet points, and SEO metadata.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        // Step Banner
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryGreenLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.AutoStories,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Step 3: AI Bilingual Catalog Studio",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = TextDark
+                    )
+                    Text(
+                        text = "High-converting English & Hindi descriptions, storytelling, and discovery tags.",
+                        fontSize = 12.sp,
+                        color = TextGray
+                    )
+                }
+            }
+        }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TabRow(selectedTabIndex = if (isHindi) 1 else 0, modifier = Modifier.width(280.dp), containerColor = Color.Transparent) {
-                Tab(selected = !isHindi, onClick = { isHindi = false }, text = { Text("Global English Catalog", fontWeight = FontWeight.Bold) })
-                Tab(selected = isHindi, onClick = { isHindi = true }, text = { Text("In हिन्दी कैटलॉग (Hindi)", fontWeight = FontWeight.Bold) })
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Segment Switcher (English vs Hindi)
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = CardBeige,
+            border = BorderStroke(1.dp, CardBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(4.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (!isHindi) PrimaryGreen else Color.Transparent,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { isHindi = false }
+                ) {
+                    Text(
+                        text = "Global English Catalog",
+                        fontSize = 13.sp,
+                        fontWeight = if (!isHindi) FontWeight.Bold else FontWeight.Medium,
+                        color = if (!isHindi) Color.White else TextDark,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isHindi) PrimaryGreen else Color.Transparent,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { isHindi = true }
+                ) {
+                    Text(
+                        text = "हिन्दी कैटलॉग (Hindi)",
+                        fontSize = 13.sp,
+                        fontWeight = if (isHindi) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isHindi) Color.White else TextDark,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
+                }
             }
         }
 
@@ -552,227 +1334,536 @@ fun BilingualCatalogStep(viewModel: AddProductViewModel) {
 
         if (catalog != null) {
             val title = if (isHindi) catalog.hindiTitle else catalog.englishTitle
+            val shortDesc = if (isHindi) catalog.hindiShortDescription else catalog.englishShortDescription
             val desc = if (isHindi) catalog.hindiDetailedDescription else catalog.englishDetailedDescription
-            val highlights = if (isHindi) listOf("प्रीमियम गुणवत्ता", "उत्कृष्ट शिल्प कौशल", "इको-फ्रेंडली सामग्री") else listOf("Premium Quality", "Exquisite Craftsmanship", "Eco-friendly material")
-            
-            Text("MARKETPLACE TITLE", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray, letterSpacing = 1.sp)
-            Text(title ?: "", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-            
-            Text("COMMERCIAL DESCRIPTION", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray, letterSpacing = 1.sp)
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                shape = RoundedCornerShape(8.dp)
-            ) {
-                Text(desc ?: "", fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+            val highlights = if (isHindi) {
+                listOf("100% प्रामाणिक हस्तशिल्प", "पर्यावरण-अनुकूल प्राकृतिक सामग्री", "स्थानीय कारीगर सहायता")
+            } else {
+                listOf("100% Authentic Handcrafted Heritage", "Eco-friendly Natural Materials", "Direct Artisan Economic Empowerment")
             }
 
-            Text("EXPORT HIGHLIGHTS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray, letterSpacing = 1.sp)
-            Column(modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)) {
-                highlights.forEach { point ->
-                    Row(modifier = Modifier.padding(bottom = 4.dp)) {
-                        Text("•", color = PrimaryGreen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
-                        Text(point, fontSize = 13.sp)
+            // Marketplace Title Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "OPTIMIZED MARKETPLACE TITLE",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AccentGold,
+                            letterSpacing = 1.sp
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = AccentGoldLight
+                        ) {
+                            Text(
+                                text = "SEO Ready",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AccentGold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = title ?: "Handcrafted Artisan Product",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark,
+                        lineHeight = 22.sp
+                    )
+
+                    if (!shortDesc.isNullOrEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = shortDesc,
+                            fontSize = 13.sp,
+                            color = TextGray
+                        )
                     }
                 }
             }
-            
-            Text("SEO & MARKETPLACE DISCOVERY TAGS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.Gray, letterSpacing = 1.sp)
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(modifier = Modifier.padding(top = 8.dp, bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                (catalog.tags ?: emptyList()).forEach { tag ->
-                    Surface(color = PrimaryGreen.copy(alpha = 0.1f), shape = RoundedCornerShape(16.dp)) {
-                        Text("#$tag", fontSize = 11.sp, color = PrimaryGreen, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Commercial Description Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "COMMERCIAL STORYTELLING & DESCRIPTION",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentGold,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = desc ?: "This handcrafted piece showcases authentic artisanal mastery, sculpted with sustainable natural materials and centuries of traditional heritage.",
+                        fontSize = 13.sp,
+                        color = TextDark,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Export & B2B Highlights
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "EXPORT & B2B HIGHLIGHTS",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentGold,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    highlights.forEach { highlight ->
+                        Row(
+                            modifier = Modifier.padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = PrimaryGreen,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = highlight,
+                                fontSize = 12.sp,
+                                color = TextDark,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Discovery Hashtags
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, CardBorder)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "MARKETPLACE DISCOVERY TAGS",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentGold,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        (catalog.tags ?: listOf("Handmade", "IndianCraft", "ArtisanDirect", "EcoFriendly")).forEach { tag ->
+                            Surface(
+                                color = PrimaryGreenLight,
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f))
+                            ) {
+                                Text(
+                                    text = "#$tag",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PrimaryGreenDark,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+            // Empty State
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, CardBorder)
             ) {
-                Text("No catalog data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = { viewModel.generateCatalog() },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen)
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Generate Bilingual Catalog")
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = AccentGold,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Generate Catalog with KarigarAI",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = TextDark
+                    )
+                    Text(
+                        text = "AI will synthesize your voice notes into market-ready copy.",
+                        fontSize = 12.sp,
+                        color = TextGray,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = { viewModel.generateCatalog() },
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Generate Bilingual Catalog")
+                    }
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(30.dp))
     }
 }
 
+// ----------------------------------------------------
+// STEP 4: AI Dynamic Pricing Assistant
+// ----------------------------------------------------
 @Composable
 fun AISmartPricingStep(viewModel: AddProductViewModel) {
     val rawMat by viewModel.rawMaterialCost
     val labHours by viewModel.laborHours
+    val labRate by viewModel.laborHourlyRate
     val customPrice by viewModel.customPrice
     val pricing = viewModel.pricingData.value
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFFDFBF7))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (pricing != null) {
-            Text("Recommended Price", fontSize = 16.sp, color = Color.DarkGray, modifier = Modifier.padding(bottom = 8.dp))
-            Text("₹ ${pricing.suggestedPrice.toInt()}", fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-            Text("Based on market analysis", fontSize = 14.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp, bottom = 24.dp))
-
-            // Breakdown Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        // Step Banner
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    // Market Trend
-                    PricingRowItem(
-                        icon = Icons.Default.TrendingUp,
-                        iconColor = Color(0xFF4CAF50),
-                        title = "Market Trend",
-                        subtitle = pricing.confidence ?: "High Demand",
-                        value = ""
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryGreenLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CurrencyRupee,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(24.dp)
                     )
-                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF0F0F0))
-                    
-                    // Material Cost
-                    PricingRowItem(
-                        icon = Icons.Default.Inventory,
-                        iconColor = Color(0xFF26A69A),
-                        title = "Material Cost",
-                        subtitle = null,
-                        value = "₹ ${rawMat.toInt()}"
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Step 4: Smart Fair-Wage Pricing",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = TextDark
                     )
-                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF0F0F0))
-                    
-                    // Competitor Price
-                    PricingRowItem(
-                        icon = Icons.Default.Storefront,
-                        iconColor = Color(0xFFFFA726),
-                        title = "Competitor Price",
-                        subtitle = null,
-                        value = if (pricing.recommendedRange != null) "₹ ${pricing.recommendedRange.min.toInt()} - ₹ ${pricing.recommendedRange.max.toInt()}" else "₹ ${pricing.suggestedPrice.toInt()}"
-                    )
-                    Divider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF0F0F0))
-                    
-                    // Profit Margin
-                    val profitMargin = if (pricing.suggestedPrice > 0) {
-                        ((pricing.suggestedPrice - rawMat) / pricing.suggestedPrice * 100).toInt()
-                    } else 0
-                    
-                    PricingRowItem(
-                        icon = Icons.Default.Lightbulb,
-                        iconColor = Color(0xFFFF7043),
-                        title = "Your Profit Margin",
-                        subtitle = null,
-                        value = "$profitMargin%"
+                    Text(
+                        text = "Data-driven pricing protecting artisan wages, raw materials, and fair market value.",
+                        fontSize = 12.sp,
+                        color = TextGray
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Rationale Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)), // Light green
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFC8E6C9))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Why this price?", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(pricing.explanation ?: "This price is recommended based on current market trends, similar product analysis and raw material cost.", fontSize = 14.sp, color = Color.DarkGray, lineHeight = 20.sp)
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Adjust Cost & Labor Breakdown:", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                TextButton(onClick = { viewModel.calculatePricing() }) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(" Recalculate", fontSize = 12.sp)
-                }
-            }
-        } else {
-            Text("Step 4: AI Dynamic Pricing Assistant", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
-            Text("Enter your costs to get data-driven price recommendations factoring materials, artisan labor hours, and B2B benchmarks.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 24.dp).align(Alignment.Start))
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = rawMat.toString(),
-                onValueChange = { viewModel.updatePricingValues(it.toDoubleOrNull() ?: 0.0, labHours, viewModel.laborHourlyRate.value, customPrice) },
-                label = { Text("Material Cost (₹)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White
+        // Hero Recommended Price Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, CardBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = AccentGoldLight
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = AccentGold,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "AI Fair Recommendation",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AccentGold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                val priceDisplay = if (pricing != null) pricing.suggestedPrice.toInt() else (if (customPrice > 0) customPrice.toInt() else (rawMat + (labHours * labRate) + 200).toInt())
+                Text(
+                    text = "₹$priceDisplay",
+                    fontSize = 44.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PrimaryGreenDark,
+                    letterSpacing = (-1).sp
                 )
-            )
-            OutlinedTextField(
-                value = customPrice.toString(),
-                onValueChange = { viewModel.updatePricingValues(rawMat, labHours, viewModel.laborHourlyRate.value, it.toDoubleOrNull() ?: 0.0) },
-                label = { Text("Final Price (₹)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White
-                )
-            )
-        }
 
-        if (pricing == null) {
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = { viewModel.calculatePricing() },
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryGreen),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Calculate AI Smart Pricing", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Suggested Retail & B2B Unit Price",
+                    fontSize = 12.sp,
+                    color = TextGray
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Breakdown Items
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(BackgroundBeige, RoundedCornerShape(14.dp))
+                        .padding(14.dp)
+                ) {
+                    PricingMetricRow(
+                        icon = Icons.Outlined.Inventory2,
+                        iconColor = IconBlue,
+                        title = "Raw Material Cost",
+                        value = "₹${rawMat.toInt()}"
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = CardBorder)
+                    PricingMetricRow(
+                        icon = Icons.Outlined.Schedule,
+                        iconColor = IconPurple,
+                        title = "Artisan Labor (${labHours.toInt()}h @ ₹${labRate.toInt()}/h)",
+                        value = "₹${(labHours * labRate).toInt()}"
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = CardBorder)
+                    PricingMetricRow(
+                        icon = Icons.Outlined.TrendingUp,
+                        iconColor = PrimaryGreen,
+                        title = "Market Demand & Heritage Premium",
+                        value = "+25% High"
+                    )
+                }
             }
         }
-        Spacer(modifier = Modifier.height(24.dp))
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Cost Adjustments & Final Price Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Customize Cost Breakdown",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = TextDark
+                    )
+
+                    TextButton(
+                        onClick = { viewModel.calculatePricing() },
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp), tint = PrimaryGreen)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Recalculate", fontSize = 12.sp, color = PrimaryGreen)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = rawMat.toString(),
+                        onValueChange = {
+                            viewModel.updatePricingValues(
+                                it.toDoubleOrNull() ?: 0.0,
+                                labHours,
+                                labRate,
+                                customPrice
+                            )
+                        },
+                        label = { Text("Material (₹)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = BackgroundBeige,
+                            focusedContainerColor = BackgroundBeige,
+                            unfocusedBorderColor = CardBorder,
+                            focusedBorderColor = PrimaryGreen
+                        )
+                    )
+
+                    OutlinedTextField(
+                        value = labHours.toString(),
+                        onValueChange = {
+                            viewModel.updatePricingValues(
+                                rawMat,
+                                it.toDoubleOrNull() ?: 0.0,
+                                labRate,
+                                customPrice
+                            )
+                        },
+                        label = { Text("Labor Hours") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = BackgroundBeige,
+                            focusedContainerColor = BackgroundBeige,
+                            unfocusedBorderColor = CardBorder,
+                            focusedBorderColor = PrimaryGreen
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedTextField(
+                    value = customPrice.toString(),
+                    onValueChange = {
+                        viewModel.updatePricingValues(
+                            rawMat,
+                            labHours,
+                            labRate,
+                            it.toDoubleOrNull() ?: 0.0
+                        )
+                    },
+                    label = { Text("Final Listing Price (₹)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = BackgroundBeige,
+                        focusedContainerColor = BackgroundBeige,
+                        unfocusedBorderColor = CardBorder,
+                        focusedBorderColor = PrimaryGreen
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
     }
 }
 
 @Composable
-fun PricingRowItem(icon: androidx.compose.ui.graphics.vector.ImageVector, iconColor: Color, title: String, subtitle: String?, value: String) {
+fun PricingMetricRow(
+    icon: ImageVector,
+    iconColor: Color,
+    title: String,
+    value: String
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(iconColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        }
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color.Black)
-            if (subtitle != null) {
-                Text(subtitle, fontSize = 12.sp, color = Color.Gray)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(iconColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(15.dp)
+                )
             }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = title,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextDark
+            )
         }
-        if (value.isNotEmpty()) {
-            Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-        }
+
+        Text(
+            text = value,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextDark
+        )
     }
 }
 
+// ----------------------------------------------------
+// STEP 5: Inventory & Live Launch Review
+// ----------------------------------------------------
 @Composable
 fun ReviewPublishStep(viewModel: AddProductViewModel) {
     val qty by viewModel.quantity
@@ -781,79 +1872,224 @@ fun ReviewPublishStep(viewModel: AddProductViewModel) {
     val catalog = viewModel.catalogData.value
     val customPrice by viewModel.customPrice
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Step 5: Inventory & Live Publishing", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Set available inventory quantities, bulk order minimums, and launch your listing.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
-
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        // Step Banner
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, CardBorder)
         ) {
-            Row(modifier = Modifier.padding(16.dp)) {
-                if (imageBase64.isNotEmpty()) {
-                    val imageBitmap = remember(imageBase64) {
-                        try {
-                            val imageBytes = Base64.decode(imageBase64.substringAfter("base64,"), Base64.DEFAULT)
-                            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)?.asImageBitmap()
-                        } catch (e: Exception) { null }
-                    }
-                    if (imageBitmap != null) {
-                        androidx.compose.foundation.Image(
-                            bitmap = imageBitmap,
-                            contentDescription = null,
-                            modifier = Modifier.size(100.dp).clip(RoundedCornerShape(8.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(PrimaryGreenLight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.RocketLaunch,
+                        contentDescription = null,
+                        tint = PrimaryGreen,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-                
-                Column(modifier = Modifier.padding(start = 16.dp)) {
-                    Surface(color = PrimaryGreen.copy(alpha = 0.2f), shape = RoundedCornerShape(12.dp)) {
-                        Text(catalog?.category ?: "Handicrafts", fontSize = 10.sp, color = PrimaryGreen, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-                    }
-                    Text(catalog?.englishTitle ?: "Handcrafted Item", fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
-                    Text(catalog?.englishShortDescription ?: "Detailed description of the artisan product.", fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp), maxLines = 2)
-                    Text("₹${customPrice} / unit", fontWeight = FontWeight.Bold, color = PrimaryGreen, modifier = Modifier.padding(top = 8.dp))
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Step 5: Review & Publish to Marketplace",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = TextDark
+                    )
+                    Text(
+                        text = "Confirm inventory stock and launch your craft live to global B2B buyers.",
+                        fontSize = 12.sp,
+                        color = TextGray
+                    )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedTextField(
-                value = qty.toString(),
-                onValueChange = { viewModel.updateInventory(it.toIntOrNull() ?: 0, minBulk) },
-                label = { Text("Available Inventory Stock") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedTextField(
-                value = "10",
-                onValueChange = { },
-                label = { Text("Low Stock Alert Threshold") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f)
-            )
-        }
         Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            OutlinedTextField(
-                value = minBulk.toString(),
-                onValueChange = { viewModel.updateInventory(qty, it.toIntOrNull() ?: 0) },
-                label = { Text("Min Bulk Order Quantity (B2B)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedTextField(
-                value = "12",
-                onValueChange = { },
-                label = { Text("Wholesale Bulk Discount (%)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f)
-            )
+
+        // Product Live Preview Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (imageBase64.isNotEmpty()) {
+                    val imageBitmap = remember(imageBase64) {
+                        try {
+                            val cleanBase64 = imageBase64.substringAfter("base64,")
+                            val imageBytes = Base64.decode(cleanBase64, Base64.DEFAULT)
+                            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)?.asImageBitmap()
+                        } catch (e: Exception) { null }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CardBeige)
+                    ) {
+                        if (imageBitmap != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = imageBitmap,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Surface(
+                        color = AccentGoldLight,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = (catalog?.category ?: "Handicraft").uppercase(),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = AccentGold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = catalog?.englishTitle ?: "Artisan Handcrafted Masterpiece",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = TextDark,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "₹${customPrice.toInt()} / unit",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PrimaryGreenDark,
+                        fontSize = 16.sp
+                    )
+                }
+            }
         }
-        
-        Spacer(modifier = Modifier.height(32.dp))
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Inventory Settings
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, CardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Inventory & Wholesale Settings",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = TextDark
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = qty.toString(),
+                        onValueChange = { viewModel.updateInventory(it.toIntOrNull() ?: 0, minBulk) },
+                        label = { Text("Available Stock") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = BackgroundBeige,
+                            focusedContainerColor = BackgroundBeige,
+                            unfocusedBorderColor = CardBorder,
+                            focusedBorderColor = PrimaryGreen
+                        )
+                    )
+
+                    OutlinedTextField(
+                        value = minBulk.toString(),
+                        onValueChange = { viewModel.updateInventory(qty, it.toIntOrNull() ?: 0) },
+                        label = { Text("Min Bulk Units (B2B)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = BackgroundBeige,
+                            focusedContainerColor = BackgroundBeige,
+                            unfocusedBorderColor = CardBorder,
+                            focusedBorderColor = PrimaryGreen
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Pehchan Verification Guarantee Pill
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = PrimaryGreenLight,
+                    border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = PrimaryGreen,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Pehchan Artisan Authenticity",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = PrimaryGreenDark
+                            )
+                            Text(
+                                text = "Listing will be tagged with government artisan verification badge.",
+                                fontSize = 11.sp,
+                                color = TextDark
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(30.dp))
     }
 }
+
+// Preset Sample Image
+private const val SAMPLE_CRAFT_IMAGE_BASE64 = "data:image/jpeg;base64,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"
